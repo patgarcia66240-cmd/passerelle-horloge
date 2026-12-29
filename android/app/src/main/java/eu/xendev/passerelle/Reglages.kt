@@ -30,6 +30,11 @@ class Reglages(contexte: Context) {
         get() = prefs.getLong("surveille_depuis", 0)
         set(v) = prefs.edit().putLong("surveille_depuis", v).apply()
 
+    /** Mini-appli : envoyer aussi le message en SMS au contact, ou seulement sur son horloge. */
+    var avecSms: Boolean
+        get() = prefs.getBoolean("avec_sms", true)
+        set(v) = prefs.edit().putBoolean("avec_sms", v).apply()
+
     val journal: String get() = prefs.getString("journal", null) ?: ""
 
     fun noter(ligne: String) = synchronized(VERROU) {

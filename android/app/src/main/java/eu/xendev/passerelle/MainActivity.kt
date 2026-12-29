@@ -58,6 +58,17 @@ class MainActivity : Activity() {
         r.contacts.forEach(::ajouterLigneContact)
         if (listeContacts.childCount == 0) ajouterLigneContact(null)
         remplirDestinataires()
+        destinataires.setOnCheckedChangeListener { _, _ ->
+            destinataireCoche()?.let { r.prefs.edit().putString("destinataire", it.numero).apply() }
+            expliquerEnvoi()
+        }
+        findViewById<RadioGroup>(R.id.mode).apply {
+            check(if (r.avecSms) R.id.mode_sms else R.id.mode_horloge)
+            setOnCheckedChangeListener { _, choix ->
+                r.avecSms = choix == R.id.mode_sms
+                expliquerEnvoi()
+            }
+        }
 
         // Ce qui reste à remplir s'ouvre tout seul, le reste garde l'état choisi la dernière fois.
         preparer(carteContacts, "contacts", aRemplir = r.contacts.isEmpty())
@@ -200,7 +211,7 @@ class MainActivity : Activity() {
         .joinToString("\n")
 
     private fun contactChoisi(): Contact? {
-        val contact = destinataires.findViewById<View>(destinataires.checkedRadioButtonId)?.tag as Contact?
+        val contact = destinataireCoche()
         if (contact == null) {
             dire("Ajoute d'abord un contact")
             carteContacts.ouvrir(true, anime = true)
@@ -214,8 +225,6 @@ class MainActivity : Activity() {
         val dernier = r.prefs.getString("destinataire", null).orEmpty()
         destinataires.removeAllViews()
         destinataires.clearCheck()
-        val detail = findViewById<TextView>(R.id.detail_destinataire)
-        if (contacts.isEmpty()) detail.text = "Ajoute un contact ci-dessous pour écrire sur son horloge."
         val dp = resources.displayMetrics.density
         for (contact in contacts) {
             val bouton = RadioButton(this).apply {
@@ -232,11 +241,6 @@ class MainActivity : Activity() {
                 setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_contacts, 0, 0, 0)
                 compoundDrawablePadding = (6 * dp).toInt()
                 compoundDrawableTintList = textColors
-                setOnCheckedChangeListener { _, choisi ->
-                    if (!choisi) return@setOnCheckedChangeListener
-                    r.prefs.edit().putString("destinataire", contact.numero).apply()
-                    detail.text = "SMS au ${contact.numero}, affiché aussi sur l'horloge de ${afficherNom(contact.horloge)}"
-                }
             }
             val place = RadioGroup.LayoutParams(RadioGroup.LayoutParams.WRAP_CONTENT, RadioGroup.LayoutParams.WRAP_CONTENT)
             place.marginEnd = (8 * dp).toInt()
@@ -244,6 +248,20 @@ class MainActivity : Activity() {
         }
         val rang = contacts.indexOfFirst { Regles.memeNumero(it.numero, dernier) }.coerceAtLeast(0)
         (destinataires.getChildAt(rang) as RadioButton?)?.isChecked = true
+        expliquerEnvoi()
+    }
+
+    private fun destinataireCoche(): Contact? =
+        destinataires.findViewById<View>(destinataires.checkedRadioButtonId)?.tag as Contact?
+
+    /** Dit en clair où ira le message, selon le destinataire et le mode choisis. */
+    private fun expliquerEnvoi() {
+        val contact = destinataireCoche()
+        findViewById<TextView>(R.id.detail_destinataire).text = when {
+            contact == null -> "Ajoute un contact ci-dessous pour écrire sur son horloge."
+            r.avecSms -> "Sur l'horloge de ${afficherNom(contact.horloge)} et en SMS au ${contact.numero}"
+            else -> "Sur l'horloge de ${afficherNom(contact.horloge)} seulement, sans SMS"
+        }
     }
 
     // ---------- Actions ----------
@@ -252,13 +270,17 @@ class MainActivity : Activity() {
         val contact = contactChoisi() ?: return
         val texte = message.text.toString().trim()
         if (texte.isEmpty()) return dire("Écris d'abord un message")
-        if (!autorise(Manifest.permission.SEND_SMS)) {
+        val avecSms = r.avecSms
+        if (avecSms && !autorise(Manifest.permission.SEND_SMS)) {
             requestPermissions(arrayOf(Manifest.permission.SEND_SMS), DEMANDE_ENVOI)
             return
         }
         message.setText("")
         dire("Envoi en cours")
-        Relais.lancer(this) { Relais.envoyerSmsEtHorloge(it, contact, texte) }
+        Relais.lancer(this) {
+            if (avecSms) Relais.envoyerSmsEtHorloge(it, contact, texte)
+            else Relais.envoyerHorloge(it, contact.horloge, texte)
+        }
     }
 
     private fun activerSurveillance() {

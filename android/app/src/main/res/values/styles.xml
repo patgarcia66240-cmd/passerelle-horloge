@@ -44,4 +44,20 @@
         <item name="android:textColor">@color/texte</item>
         <item name="android:drawableTint">@color/texte_doux</item>
     </style>
+    <!-- Choix unique en forme de pastille : colorée quand elle est choisie. -->
+    <style name="Pastille">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:background">@drawable/fond_pastille</item>
+        <item name="android:button">@null</item>
+        <item name="android:drawablePadding">8dp</item>
+        <item name="android:drawableTint">@color/texte_pastille</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:textColor">@color/texte_pastille</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
 </resources>

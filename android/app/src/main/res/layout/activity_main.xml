@@ -102,6 +102,32 @@
                 android:maxLines="6"
                 android:minLines="3" />
 
+            <RadioGroup
+                android:id="@+id/mode"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:contentDescription="Où envoyer le message"
+                android:orientation="horizontal">
+
+                <RadioButton
+                    android:id="@+id/mode_horloge"
+                    style="@style/Pastille"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="8dp"
+                    android:drawableStart="@drawable/ic_horloge"
+                    android:text="Horloge seule" />
+
+                <RadioButton
+                    android:id="@+id/mode_sms"
+                    style="@style/Pastille"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:drawableStart="@drawable/ic_message"
+                    android:text="Horloge + SMS" />
+            </RadioGroup>
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
