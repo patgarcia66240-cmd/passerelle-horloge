@@ -1,0 +1,38 @@
+# Passerelle SMS -> horloge, sur le VPS Hostinger qui a DÉJÀ Traefik (même modèle que pc-download, servi sous xendev.eu/remote).
+# Projet Docker séparé : ni le site, ni n8n, ni Traefik ne sont modifiés.
+# Variables obligatoires : CLE_ENVOI (téléphone) et CLE_LECTURE (horloge). Facultatives : HORLOGES, SITE_HOST.
+services:
+  passerelle-horloge:
+    build:
+      context: https://github.com/patgarcia66240-cmd/passerelle-horloge.git#main:serveur
+    image: passerelle-horloge:local
+    environment:
+      CLE_ENVOI: ${CLE_ENVOI:?manquant}
+      CLE_LECTURE: ${CLE_LECTURE:?manquant}
+      HORLOGES: ${HORLOGES:-gilbert}
+      DUREE_SECONDES: 3600
+    volumes:
+      - passerelle-horloge-data:/data
+    restart: unless-stopped
+    networks:
+      - traefik
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=${TRAEFIK_NETWORK:-n8n_default}
+      # Servi sous xendev.eu/passerelle-horloge uniquement. Le préfixe est retiré avant Node.
+      - traefik.http.routers.passerelle-horloge.rule=Host(`${SITE_HOST:-xendev.eu}`) && PathPrefix(`/passerelle-horloge`)
+      - traefik.http.routers.passerelle-horloge.priority=100
+      - traefik.http.routers.passerelle-horloge.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}
+      - traefik.http.routers.passerelle-horloge.tls=true
+      - traefik.http.routers.passerelle-horloge.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-mytlschallenge}
+      - traefik.http.routers.passerelle-horloge.middlewares=passerelle-horloge-strip
+      - traefik.http.middlewares.passerelle-horloge-strip.stripprefix.prefixes=/passerelle-horloge
+      - traefik.http.services.passerelle-horloge.loadbalancer.server.port=8080
+
+volumes:
+  passerelle-horloge-data:
+
+networks:
+  traefik:
+    external: true
+    name: ${TRAEFIK_NETWORK:-n8n_default}

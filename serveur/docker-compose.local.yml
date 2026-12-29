@@ -1,0 +1,41 @@
+# Essai sur ton PC avec Docker Desktop, sans Traefik :
+#   docker compose -f docker-compose.local.yml up -d --build     puis :
+#   http://localhost:8095 le dashboard, http://localhost:8096 le simulateur (téléphone + horloge)
+#   docker compose -f docker-compose.local.yml down              pour l'arrêter
+# Clés d'essai, valables sur ce PC seulement : ne JAMAIS les reprendre sur Hostinger.
+name: passerelle-horloge-local
+services:
+  passerelle-horloge:
+    build: .
+    image: passerelle-horloge:local
+    environment:
+      CLE_ENVOI: essai-local-cle-envoi-2026
+      CLE_LECTURE: essai-local-cle-lecture-2026
+      HORLOGES: gilbert
+      DUREE_SECONDES: 3600
+    volumes:
+      - donnees:/data
+    ports:
+      - "127.0.0.1:8095:8080" # joignable depuis ce PC uniquement
+    restart: "no"
+
+  # Uniquement pour les essais : absent du docker-compose.yml de Hostinger.
+  simulateur:
+    image: node:22-alpine
+    command: node /app/simulateur.js
+    user: node
+    environment:
+      PASSERELLE: http://passerelle-horloge:8080
+      CLE_ENVOI: essai-local-cle-envoi-2026
+      CLE_LECTURE: essai-local-cle-lecture-2026
+    volumes:
+      - ../simulateur:/app:ro
+    ports:
+      - "127.0.0.1:8096:8080"
+    depends_on:
+      passerelle-horloge:
+        condition: service_healthy
+    restart: "no"
+
+volumes:
+  donnees:

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulateur SMS et horloge</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0b0f1d; --bg-2: #11172b; --line: #26304e; --text: #eaeef8; --muted: #a6b0c9;
+    --blue: #5cb3d6; --accent: #5a5fd8; --ok: #4ade9b; --alerte: #ffb86b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.5 ui-sans-serif, "Segoe UI", system-ui, Arial, sans-serif; }
+  main { width: min(1060px, 100% - 32px); margin: 28px auto 60px; }
+  h1 { font-size: 26px; margin: 0; }
+  h2 { font-size: 19px; margin: 0 0 12px; }
+  a { color: var(--blue); }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 20px; margin-bottom: 26px; }
+  .deux { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 40px; align-items: start; }
+  @media (max-width: 820px) { .deux { grid-template-columns: minmax(0, 1fr); } }
+  .telephone { background: var(--bg-2); border: 2px solid var(--line); border-radius: 34px; padding: 18px; }
+  .contact { text-align: center; font-weight: 650; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  #fil { height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px 2px; }
+  .bulle { align-self: flex-end; max-width: 88%; background: var(--accent); color: #fff; border-radius: 18px 18px 4px 18px; padding: 8px 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .suivi { align-self: flex-end; font-size: 14px; color: var(--muted); margin-top: -7px; text-align: right; }
+  .suivi.bon, .bon { color: var(--ok); }
+  .suivi.alerte, .alerte { color: var(--alerte); }
+  textarea { width: 100%; font: inherit; min-height: 74px; resize: vertical; padding: 10px 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
+  button { font: inherit; font-size: 15px; font-weight: 600; min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+  button:hover { border-color: var(--muted); }
+  button.principal { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .boutons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+  .cadre { background: #f2f2ee; border-radius: 14px; padding: 14px; width: fit-content; max-width: 100%; }
+  canvas { display: block; width: 592px; max-width: 100%; height: auto; image-rendering: pixelated; background: #fff; }
+  .cadre.eteinte canvas { opacity: .35; }
+  label { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; }
+  input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); }
+  #etat { margin: 6px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Simulateur SMS et horloge</h1>
+    <a href="http://localhost:8095/" target="dashboard">Ouvrir le dashboard</a>
+  </header>
+  <div class="deux">
+    <section class="telephone" aria-label="Téléphone simulé">
+      <div class="contact">SMS à Gilbert</div>
+      <div id="fil" role="log"></div>
+      <form id="envoi">
+        <textarea id="texte" aria-label="Message" placeholder="Écris ton SMS…" required></textarea>
+        <div class="boutons">
+          <button class="principal">Envoyer</button>
+          <button type="button" id="clear">Envoyer CLEAR</button>
+        </div>
+      </form>
+    </section>
+    <section aria-label="Horloge simulée">
+      <h2>Horloge de Gilbert (simulée)</h2>
+      <div class="cadre" id="cadre"><canvas id="ecran" width="592" height="256" role="img" aria-label="Écran de l'horloge"></canvas></div>
+      <p id="etat" role="status"></p>
+      <div class="boutons"><button type="button" id="bouton" disabled>Appuyer sur le bouton de l'horloge (message lu)</button></div>
+      <label><input type="checkbox" id="allumee" checked> Horloge allumée, elle demande ses messages toutes les 5 secondes</label>
+    </section>
+  </div>
+</main>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const HORLOGE = 'gilbert';
+let message = null;
+let lecture = false;
+let dernierLu = 0;
+const suivis = new Map(); // id du message -> ligne de suivi sous la bulle
+
+function ajouter(classe, texte) {
+  const e = document.createElement('div');
+  e.className = classe;
+  e.textContent = texte;
+  $('fil').append(e);
+  $('fil').scrollTop = $('fil').scrollHeight;
+  return e;
+}
+function suivre(ligne, texte, classe = '') { ligne.textContent = texte; ligne.className = `suivi ${classe}`; }
+
+async function envoyer(texte) {
+  ajouter('bulle', texte);
+  const ligne = ajouter('suivi', 'Envoi à la passerelle…');
+  try {
+    const r = await fetch('/telephone', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a: HORLOGE, de: 'xen', texte }) });
+    const d = await r.json();
+    if (!r.ok) return suivre(ligne, `Refusé : ${d.erreur}`, 'alerte');
+    for (const ancienne of suivis.values()) suivre(ancienne, "Retiré avant que l'horloge le prenne", 'alerte');
+    suivis.clear();
+    if (d.efface) return suivre(ligne, "Message effacé, l'horloge remettra le saint", 'bon');
+    suivre(ligne, "Arrivé à la passerelle, l'horloge ne l'a pas encore pris");
+    suivis.set(d.id, ligne);
+    if (message?.id === d.id) confirmer(d.id); // l'horloge a été plus rapide que la réponse
+  } catch {
+    suivre(ligne, 'Simulateur injoignable : vérifie Docker Desktop', 'alerte');
+  }
+}
+function confirmer(id) {
+  const ligne = suivis.get(id);
+  if (ligne) { suivre(ligne, "Récupéré par l'horloge", 'bon'); suivis.delete(id); }
+}
+
+/** Ce que fera l'ESP32 : id nouveau -> afficher, null -> saint, erreur -> ne rien changer. */
+async function scruter() {
+  if (!$('allumee').checked || lecture) return;
+  lecture = true;
+  try {
+    const r = await fetch(`/horloge?horloge=${HORLOGE}`);
+    if (!r.ok) throw new Error();
+    message = await r.json();
+    if (message) confirmer(message.id);
+    $('etat').textContent = message ? `Encore ${Math.ceil(message.expire_dans / 60)} min d'affichage` : 'Aucun message en attente';
+    $('etat').className = 'bon';
+  } catch {
+    $('etat').textContent = "Passerelle injoignable, l'écran ne change pas";
+    $('etat').className = 'alerte';
+  }
+  lecture = false;
+  dessiner();
+}
+
+const c = $('ecran').getContext('2d');
+function lignes(texte, largeur) {
+  const sortie = [];
+  for (const paragraphe of texte.split('\n')) {
+    let ligne = '';
+    for (let mot of paragraphe.split(' ')) {
+      if (ligne && c.measureText(`${ligne} ${mot}`).width > largeur) { sortie.push(ligne); ligne = ''; }
+      while (c.measureText(mot).width > largeur) {
+        let n = mot.length;
+        while (n > 1 && c.measureText(mot.slice(0, n)).width > largeur) n--;
+        sortie.push(mot.slice(0, n));
+        mot = mot.slice(n);
+      }
+      ligne = ligne ? `${ligne} ${mot}` : mot;
+    }
+    sortie.push(ligne);
+  }
+  return sortie;
+}
+function dessiner() {
+  $('bouton').disabled = !message || !$('allumee').checked || dernierLu === message.id;
+  c.fillStyle = '#fff';
+  c.fillRect(0, 0, 592, 256);
+  c.fillStyle = '#000';
+  c.textBaseline = 'alphabetic';
+  if (!message) {
+    const d = new Date();
+    const date = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    c.textAlign = 'center';
+    c.font = 'bold 30px Roboto, Arial, sans-serif';
+    c.fillText(date[0].toUpperCase() + date.slice(1), 296, 40);
+    c.font = 'bold 116px Roboto, Arial, sans-serif';
+    c.fillText(d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }), 296, 164);
+    c.font = 'bold 34px Roboto, Arial, sans-serif';
+    c.fillText('(saint du jour)', 296, 232);
+    return;
+  }
+  c.textAlign = 'left';
+  c.font = 'bold 26px Roboto, Arial, sans-serif';
+  c.fillText(message.de, 16, 34);
+  c.textAlign = 'right';
+  c.fillText(message.heure, 576, 34);
+  c.fillRect(16, 46, 560, 3);
+  c.textAlign = 'left';
+  // La plus grande taille qui tient sous le trait ; au-delà, le texte est coupé.
+  for (const taille of [48, 40, 34, 28, 24]) {
+    c.font = `bold ${taille}px Roboto, Arial, sans-serif`;
+    const pas = taille * 1.18;
+    const max = Math.floor(200 / pas);
+    let l = lignes(message.texte, 560);
+    if (l.length > max && taille > 24) continue;
+    if (l.length > max) { l = l.slice(0, max); l[max - 1] = l[max - 1].slice(0, -3) + '...'; }
+    l.forEach((t, i) => c.fillText(t, 16, 50 + pas * (i + 0.95)));
+    break;
+  }
+}
+
+$('envoi').onsubmit = (e) => {
+  e.preventDefault();
+  const texte = $('texte').value.trim();
+  if (!texte) return;
+  $('texte').value = '';
+  $('texte').focus();
+  envoyer(texte);
+};
+$('texte').onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('envoi').requestSubmit(); } };
+$('clear').onclick = () => envoyer('CLEAR');
+$('bouton').onclick = async () => {
+  const id = message.id;
+  $('bouton').disabled = true;
+  try {
+    const r = await fetch('/bouton', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ horloge: HORLOGE, lu: id }) });
+    if (!r.ok) throw new Error();
+    dernierLu = id;
+    $('etat').textContent = 'Lecture signalée à la passerelle';
+    $('etat').className = 'bon';
+  } catch {
+    $('etat').textContent = 'Lecture non signalée, réessaie';
+    $('etat').className = 'alerte';
+    $('bouton').disabled = false;
+  }
+};
+$('allumee').onchange = () => {
+  $('cadre').classList.toggle('eteinte', !$('allumee').checked);
+  $('etat').className = 'alerte';
+  $('etat').textContent = $('allumee').checked ? 'Démarrage…' : "Éteinte : elle ne demande plus rien à la passerelle";
+  scruter();
+};
+dessiner();
+scruter();
+setInterval(scruter, 5000);
+</script>
+</body>
+</html>

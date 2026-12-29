@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="8dp"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <!-- saveEnabled : ces lignes se répètent, Android mélangerait leur contenu en tournant l'écran. -->
+    <EditText
+        android:id="@+id/contact_horloge"
+        style="@style/Champ"
+        android:layout_width="0dp"
+        android:layout_weight="4"
+        android:hint="Prénom"
+        android:importantForAutofill="no"
+        android:inputType="textCapWords|textNoSuggestions"
+        android:saveEnabled="false" />
+
+    <EditText
+        android:id="@+id/contact_numero"
+        style="@style/Champ"
+        android:layout_width="0dp"
+        android:layout_marginStart="8dp"
+        android:layout_weight="6"
+        android:hint="06 12 34 56 78"
+        android:importantForAutofill="no"
+        android:inputType="phone"
+        android:saveEnabled="false" />
+
+    <ImageButton
+        android:id="@+id/contact_retirer"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="Retirer ce contact"
+        android:src="@drawable/ic_effacer"
+        android:tint="@color/texte_doux" />
+</LinearLayout>

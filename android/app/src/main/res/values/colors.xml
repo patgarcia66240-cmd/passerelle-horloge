@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fond">#F1F3FB</color>
+    <color name="carte">#FFFFFF</color>
+    <color name="champ">#EDEFF9</color>
+    <color name="texte">#1B2033</color>
+    <color name="texte_doux">#5C6580</color>
+    <color name="violet">#5A5FD8</color>
+    <color name="bleu">#2B8FBE</color>
+    <color name="vert">#178A55</color>
+    <color name="orange">#B8630F</color>
+    <color name="rouge">#C93A3A</color>
+    <color name="gris">#6B7592</color>
+    <!-- Pastilles des cartes : mêmes couleurs de jour et de nuit, icône blanche dessus. -->
+    <color name="vert_badge">#178A55</color>
+    <color name="orange_badge">#C9711B</color>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <declare-styleable name="Carte">
+        <attr name="titre" format="string" />
+        <attr name="icone" format="reference" />
+        <attr name="teinte" format="color" />
+        <attr name="repliable" format="boolean" />
+    </declare-styleable>
+</resources>

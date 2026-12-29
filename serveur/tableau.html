@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b0f1d">
+<title>Messages des horloges</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0b0f1d; --bg-2: #11172b; --line: #26304e; --text: #eaeef8; --muted: #a6b0c9;
+    --blue: #5cb3d6; --accent: #5a5fd8; --ok: #4ade9b; --alerte: #ffb86b;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.5 ui-sans-serif, "Segoe UI", system-ui, -apple-system, Arial, sans-serif; }
+  main { width: min(820px, 100% - 32px); margin: 32px auto 64px; }
+  h1 { font-size: 26px; margin: 0 0 24px; }
+  h2 { font-size: 20px; margin: 0; }
+  .ligne { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+  .detail { color: var(--muted); font-size: 15px; }
+  .horloge { background: var(--bg-2); border: 1px solid var(--line); border-radius: 18px; padding: 20px; margin-bottom: 16px; }
+  .ecran { background: #e9e9e4; color: #111; border-radius: 8px; padding: 16px; margin: 14px 0; font-size: 21px; font-weight: 600; min-height: 84px; }
+  .ecran.vide { color: #5d5d58; font-weight: 400; font-size: 17px; }
+  .texte { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .alerte { color: var(--alerte); }
+  .etat { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+  .etat svg { flex: none; width: 92px; height: 36px; }
+  .detail.alerte { color: var(--alerte); }
+  .detail.bon { color: var(--ok); }
+  .detail.lu { color: var(--blue); }
+  #historique { margin-top: 40px; }
+  ol { list-style: none; margin: 12px 0 0; padding: 0; }
+  li { padding: 14px 0; border-top: 1px solid var(--line); }
+  button { font: inherit; font-size: 15px; font-weight: 600; min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button.principal { background: var(--accent); border-color: var(--accent); color: #fff; }
+  input { font: inherit; width: 100%; min-height: 48px; padding: 0 14px; margin: 6px 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg-2); color: var(--text); }
+  :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+  #entree { max-width: 440px; }
+  #info { min-height: 26px; margin: 0 0 12px; }
+  footer { margin-top: 40px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" hidden>
+  <!-- Petite horloge contente : message récupéré -->
+  <symbol id="contente" viewBox="0 0 40 36">
+    <path d="M9 30l-3 4M23 30l3 4" stroke="#4ade9b" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="6.500" cy="6.500" r="4" fill="#4ade9b"/><circle cx="25.500" cy="6.500" r="4" fill="#4ade9b"/>
+    <circle cx="16" cy="18" r="13" fill="#f4f4ef" stroke="#4ade9b" stroke-width="2.6"/>
+    <path d="M9.500 16q2-3 4 0M18.500 16q2-3 4 0" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round"/>
+    <path d="M10.500 20.500q5.500 6.500 11 0z" fill="#111"/>
+    <circle cx="31" cy="27" r="8" fill="#4ade9b" stroke="#0b0f1d" stroke-width="2"/>
+    <path d="M27.300 27.200l2.700 2.700 4.800-5.200" fill="none" stroke="#0b0f1d" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <!-- Petite horloge endormie : pas (encore) récupéré -->
+  <symbol id="endormie" viewBox="0 0 40 36">
+    <path d="M9 30l-3 4M23 30l3 4" stroke="#ffb86b" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="6.500" cy="6.500" r="4" fill="#ffb86b"/><circle cx="25.500" cy="6.500" r="4" fill="#ffb86b"/>
+    <circle cx="16" cy="18" r="13" fill="#f4f4ef" stroke="#ffb86b" stroke-width="2.6"/>
+    <path d="M9.500 16q2 2.500 4 0M18.500 16q2 2.500 4 0" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="16" cy="22.500" r="1.800" fill="#111"/>
+    <path d="M31 13h6l-6 6h6M32.500 3h4l-4 4h4" fill="none" stroke="#ffb86b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <!-- Le trajet complet : téléphone (envoyé), flèche, horloge (récupéré) -->
+  <symbol id="recupere" viewBox="0 0 92 36">
+    <rect x="2" y="3" width="19" height="30" rx="4" fill="#f4f4ef" stroke="#4ade9b" stroke-width="2.6"/>
+    <path d="M9.500 7.500h4" stroke="#111" stroke-width="1.800" stroke-linecap="round"/>
+    <path d="M7 15.500q1.500-2.200 3 0M13 15.500q1.500-2.200 3 0" fill="none" stroke="#111" stroke-width="1.800" stroke-linecap="round"/>
+    <path d="M7.500 20q4 4.500 8 0z" fill="#111"/>
+    <path d="M27 18h17M39 12.500l6 5.500-6 5.500" fill="none" stroke="#4ade9b" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/>
+    <use href="#contente" x="51" width="40" height="36"/>
+  </symbol>
+  <symbol id="envoye" viewBox="0 0 92 36">
+    <rect x="2" y="3" width="19" height="30" rx="4" fill="#f4f4ef" stroke="#4ade9b" stroke-width="2.6"/>
+    <path d="M9.500 7.500h4" stroke="#111" stroke-width="1.800" stroke-linecap="round"/>
+    <path d="M7 15.500q1.500-2.200 3 0M13 15.500q1.500-2.200 3 0" fill="none" stroke="#111" stroke-width="1.800" stroke-linecap="round"/>
+    <path d="M7.500 20q4 4.500 8 0z" fill="#111"/>
+    <path d="M27 18h1M33.500 18h1M40 18h1" fill="none" stroke="#ffb86b" stroke-width="3.400" stroke-linecap="round"/>
+    <use href="#endormie" x="51" width="40" height="36"/>
+  </symbol>
+  <!-- Lu : le bouton de l'horloge a été pressé -->
+  <symbol id="lisante" viewBox="0 0 40 36">
+    <path d="M9 30l-3 4M23 30l3 4" stroke="#4ade9b" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="6.500" cy="6.500" r="4" fill="#4ade9b"/><circle cx="25.500" cy="6.500" r="4" fill="#4ade9b"/>
+    <circle cx="16" cy="18" r="13" fill="#f4f4ef" stroke="#4ade9b" stroke-width="2.6"/>
+    <path d="M9.500 16q2-3 4 0M18.500 16q2-3 4 0" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round"/>
+    <path d="M10.500 20.500q5.500 6.500 11 0z" fill="#111"/>
+    <circle cx="31" cy="27" r="8" fill="#5cb3d6" stroke="#0b0f1d" stroke-width="2"/>
+    <path d="M25.800 27q5.200-6 10.400 0q-5.200 6-10.400 0z" fill="none" stroke="#0b0f1d" stroke-width="1.700" stroke-linejoin="round"/>
+    <circle cx="31" cy="27" r="1.700" fill="#0b0f1d"/>
+  </symbol>
+  <symbol id="lu" viewBox="0 0 92 36">
+    <rect x="2" y="3" width="19" height="30" rx="4" fill="#f4f4ef" stroke="#4ade9b" stroke-width="2.6"/>
+    <path d="M9.500 7.500h4" stroke="#111" stroke-width="1.800" stroke-linecap="round"/>
+    <path d="M7 15.500q1.500-2.200 3 0M13 15.500q1.500-2.200 3 0" fill="none" stroke="#111" stroke-width="1.800" stroke-linecap="round"/>
+    <path d="M7.500 20q4 4.500 8 0z" fill="#111"/>
+    <path d="M27 18h17M39 12.500l6 5.500-6 5.500" fill="none" stroke="#4ade9b" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/>
+    <use href="#lisante" x="51" width="40" height="36"/>
+  </symbol>
+</svg>
+<main>
+  <h1>Messages des horloges</h1>
+  <p id="info" role="status" class="alerte"></p>
+
+  <form id="entree" hidden>
+    <label for="cle">Clé d'envoi (CLE_ENVOI)</label>
+    <input id="cle" type="password" autocomplete="current-password" required>
+    <button class="principal">Ouvrir</button>
+  </form>
+
+  <div id="tableau" hidden>
+    <div id="horloges"></div>
+    <section id="historique">
+      <div class="ligne"><h2>Historique</h2><button id="vider" type="button">Vider l'historique</button></div>
+      <p id="aucun" class="detail">Aucun message pour l'instant.</p>
+      <ol id="liste"></ol>
+    </section>
+    <footer><button id="oublier" type="button">Oublier la clé sur cet appareil</button></footer>
+  </div>
+</main>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const base = location.pathname.replace(/\/+$/, '');
+const FINS = { expire: 'Retiré au bout d\'une heure', efface: 'Effacé', remplace: 'Remplacé par le suivant' };
+let cle = '';
+let dernierRendu = '';
+try { cle = localStorage.getItem('passerelle-cle') || ''; } catch { /* stockage bloqué : on redemandera la clé */ }
+
+function element(balise, classe, texte) {
+  const e = document.createElement(balise);
+  if (classe) e.className = classe;
+  if (texte !== undefined) e.textContent = texte;
+  return e;
+}
+
+async function appeler(chemin, options = {}) {
+  const r = await fetch(base + chemin, { ...options, headers: { 'X-Cle': cle }, signal: AbortSignal.timeout(10000) });
+  if (r.status === 401) { fermer('Clé refusée.'); throw new Error('cle'); }
+  if (!r.ok) throw new Error('code ' + r.status);
+  return r.json();
+}
+
+function quand(secondes) {
+  const d = new Date(secondes * 1000);
+  const heure = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  if (d.toDateString() === new Date().toDateString()) return `aujourd'hui à ${heure}`;
+  return `${d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} à ${heure}`;
+}
+
+function passage(vue, maintenant) {
+  if (!vue) return ['Horloge pas encore vue depuis le démarrage du serveur', 'detail alerte'];
+  const s = Math.max(0, maintenant - vue);
+  if (s < 600) return [s < 60 ? 'Horloge en ligne' : `Horloge vue il y a ${Math.floor(s / 60)} min`, 'detail bon'];
+  return [`Horloge muette, vue pour la dernière fois ${quand(vue)}`, 'detail alerte'];
+}
+
+function carte(h, donnees) {
+  const c = element('section', 'horloge');
+  const tete = element('div', 'ligne');
+  tete.append(element('h2', '', h.nom[0].toUpperCase() + h.nom.slice(1)));
+  const [texteVue, classeVue] = passage(h.vue, donnees.maintenant);
+  tete.append(element('span', classeVue, texteVue));
+  c.append(tete);
+  if (!h.message) {
+    c.append(element('div', 'ecran vide', "Aucun message : l'horloge affiche le saint du jour."));
+    return c;
+  }
+  const trace = donnees.historique.find((m) => m.id === h.message.id);
+  c.append(element('div', 'ecran texte', h.message.texte));
+  if (trace) c.append(recuperation(trace));
+  const bas = element('div', 'ligne');
+  const minutes = Math.ceil(h.message.expire_dans / 60);
+  bas.append(element('span', 'detail', `Envoyé ${quand(h.message.envoye)} par ${h.message.de || 'inconnu'}. Encore ${minutes} min.`));
+  const effacer = element('button', '', "Effacer de l'horloge");
+  effacer.type = 'button';
+  effacer.onclick = () => agir(effacer, () => appeler('/', { method: 'POST', body: JSON.stringify({ a: h.nom, texte: 'CLEAR' }) }));
+  bas.append(effacer);
+  c.append(bas);
+  return c;
+}
+
+function ligneHistorique(m) {
+  const l = element('li');
+  l.append(element('div', 'texte', m.texte));
+  l.append(element('div', 'detail', `Envoyé ${quand(m.envoye)} par ${m.de || 'inconnu'}, pour ${m.horloge}. ${m.fin ? FINS[m.fin] : 'Message en cours'}.`));
+  l.append(recuperation(m));
+  return l;
+}
+
+/** Où en est le message : envoyé, récupéré par l'horloge, puis lu (bouton pressé). */
+function recuperation(m) {
+  let [classe, dessin, texte] = ['alerte', 'envoye', "Envoyé, pas encore récupéré par l'horloge"];
+  if (m.lu_le) [classe, dessin, texte] = ['lu', 'lu', `Lu ${quand(m.lu_le)}, bouton pressé`];
+  else if (m.recupere_le) [classe, dessin, texte] = ['bon', 'recupere', `Récupéré par l'horloge ${quand(m.recupere_le)}, pas encore lu`];
+  else if (m.fin) texte = "Envoyé, mais jamais récupéré par l'horloge";
+  const e = element('div', `detail etat ${classe}`);
+  const SVG = 'http://www.w3.org/2000/svg';
+  const icone = document.createElementNS(SVG, 'svg');
+  icone.setAttribute('aria-hidden', 'true');
+  const usage = document.createElementNS(SVG, 'use');
+  usage.setAttribute('href', `#${dessin}`);
+  icone.append(usage);
+  e.append(icone, element('span', '', texte));
+  return e;
+}
+
+async function actualiser() {
+  if (!cle) return;
+  try {
+    const d = await appeler('/etat');
+    $('entree').hidden = true;
+    $('tableau').hidden = false;
+    $('info').textContent = '';
+    // On ne redessine que si quelque chose a changé, pour ne pas perdre une sélection de texte ou le focus.
+    const rendu = JSON.stringify([
+      d.horloges.map((h) => [h.nom, passage(h.vue, d.maintenant), h.message?.id, h.message && Math.ceil(h.message.expire_dans / 60)]),
+      d.historique, new Date().toDateString(),
+    ]);
+    if (rendu === dernierRendu) return;
+    dernierRendu = rendu;
+    $('horloges').replaceChildren(...d.horloges.map((h) => carte(h, d)));
+    $('liste').replaceChildren(...d.historique.map(ligneHistorique));
+    $('aucun').hidden = d.historique.length > 0;
+    $('vider').hidden = d.historique.length === 0;
+  } catch (e) {
+    if (e.message !== 'cle') $('info').textContent = 'Passerelle injoignable, nouvel essai dans quelques secondes.';
+    if (cle && $('tableau').hidden) $('entree').hidden = false;
+  }
+}
+
+async function agir(bouton, action) {
+  bouton.disabled = true;
+  try { await action(); await actualiser(); } catch (e) {
+    if (e.message !== 'cle') $('info').textContent = "L'action n'a pas abouti, réessaie.";
+  }
+  bouton.disabled = false;
+}
+
+function fermer(raison) {
+  cle = '';
+  dernierRendu = '';
+  try { localStorage.removeItem('passerelle-cle'); } catch { /* rien à retirer */ }
+  $('horloges').replaceChildren();
+  $('liste').replaceChildren();
+  $('tableau').hidden = true;
+  $('entree').hidden = false;
+  $('info').textContent = raison;
+}
+
+$('entree').onsubmit = (e) => {
+  e.preventDefault();
+  cle = $('cle').value.trim();
+  $('cle').value = '';
+  try { localStorage.setItem('passerelle-cle', cle); } catch { /* la clé reste en mémoire pour cette visite */ }
+  actualiser();
+};
+$('oublier').onclick = () => fermer('');
+$('vider').onclick = () => {
+  if (confirm("Supprimer définitivement tous les anciens messages de l'historique ?")) agir($('vider'), () => appeler('/historique', { method: 'DELETE' }));
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden) actualiser(); });
+setInterval(() => { if (!document.hidden) actualiser(); }, 10000);
+if (cle) actualiser(); else $('entree').hidden = false;
+</script>
+</body>
+</html>
