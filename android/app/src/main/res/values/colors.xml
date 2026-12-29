@@ -13,5 +13,6 @@
     <color name="gris">#6B7592</color>
     <!-- Pastilles des cartes : mêmes couleurs de jour et de nuit, icône blanche dessus. -->
     <color name="vert_badge">#178A55</color>
+    <color name="rouge_badge">#C93A3A</color>
     <color name="orange_badge">#C9711B</color>
 </resources>

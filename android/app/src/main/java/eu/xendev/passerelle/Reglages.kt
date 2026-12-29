@@ -35,6 +35,16 @@ class Reglages(contexte: Context) {
         get() = prefs.getBoolean("avec_sms", true)
         set(v) = prefs.edit().putBoolean("avec_sms", v).apply()
 
+    /** Prévenir par une notification quand un message est lu (bouton de l'horloge). */
+    var avisLecture: Boolean
+        get() = prefs.getBoolean("avis_lecture", false)
+        set(v) = prefs.edit().putBoolean("avis_lecture", v).apply()
+
+    /** Prévenir par une notification quand une horloge ne répond plus. */
+    var alerteActive: Boolean
+        get() = prefs.getBoolean("alerte", false)
+        set(v) = prefs.edit().putBoolean("alerte", v).apply()
+
     val journal: String get() = prefs.getString("journal", null) ?: ""
 
     fun noter(ligne: String) = synchronized(VERROU) {

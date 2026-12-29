@@ -30,10 +30,11 @@ Depuis `serveur/` :
 - Arrêter : `docker compose -f docker-compose.local.yml down`
 
 ## État au 29/12/2026
-- Serveur et dashboard testés ; le container tourne dans Docker Desktop.
-- L'appli Android compile avec Gradle 8.9 (JDK 17 ou 21, pas le JDK 25 d'Android Studio en ligne de commande) et marche dans l'émulateur API 35 : SMS envoyés avec Google Messages, autre numéro ignoré, mini-appli sans doublon, nouvel essai après panne, CLEAR. Pas encore essayée sur un vrai téléphone, ni après un redémarrage.
-- Depuis l'émulateur, la passerelle locale s'appelle `http://10.0.2.2:8095` (autorisé dans la version de test uniquement, voir `android/app/src/debug`).
-- Rien n'est déployé, le dépôt GitHub n'existe pas encore.
+- Serveur en ligne sur Hostinger (projet Docker `passerelle-horloge`, `HORLOGES=papa`). Il télécharge le code d'un commit précis de ce dépôt : pousser sur GitHub ne met rien à jour en ligne.
+- Appli 1.2 : choix horloge seule ou horloge + SMS, notifications (horloge muette, message lu), lien vers le dashboard pour programmer un message.
+- Le nom du contact dans l'appli doit être le nom de l'horloge : « Papa » pour `papa`. Choix de l'utilisatrice, ne pas séparer les deux.
+- En ligne de commande, Gradle 8.9 demande un JDK 17 ou 21.
+- Depuis l'émulateur, la passerelle locale s'appelle `http://10.0.2.2:8095` (autorisé dans la version de test uniquement).
 
-## À décider
-1. Créer le dépôt public `patgarcia66240-cmd/passerelle-horloge`, puis déployer sur Hostinger (README, partie 1).
+## Reste à faire
+- Partie ESP : lire avec `?horloge=papa` et envoyer l'accusé `{"horloge":"papa","lu":<id>}`.

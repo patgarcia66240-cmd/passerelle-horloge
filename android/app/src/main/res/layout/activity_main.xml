@@ -149,6 +149,14 @@
                     android:drawableStart="@drawable/ic_envoyer"
                     android:text="Envoyer" />
             </LinearLayout>
+
+            <Button
+                android:id="@+id/programmer"
+                style="@style/Bouton.Doux"
+                android:layout_width="match_parent"
+                android:layout_marginTop="8dp"
+                android:drawableStart="@drawable/ic_horloge"
+                android:text="Programmer à une heure (dashboard)" />
         </eu.xendev.passerelle.Carte>
 
         <eu.xendev.passerelle.Carte
@@ -176,6 +184,42 @@
                 android:layout_width="match_parent"
                 android:layout_marginTop="10dp"
                 android:drawableStart="@drawable/ic_batterie" />
+        </eu.xendev.passerelle.Carte>
+
+        <eu.xendev.passerelle.Carte
+            android:id="@+id/carte_alerte"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            app:icone="@drawable/ic_alerte"
+            app:repliable="false"
+            app:teinte="@color/rouge_badge"
+            app:titre="Notifications">
+
+            <Switch
+                android:id="@+id/alerte"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="Me prévenir si l\'horloge ne répond plus"
+                android:textColor="@color/texte"
+                android:textSize="16sp" />
+
+            <Switch
+                android:id="@+id/avis_lecture"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="Me prévenir quand un message est lu"
+                android:textColor="@color/texte"
+                android:textSize="16sp" />
+
+            <TextView
+                android:id="@+id/etat_horloges"
+                style="@style/Libelle"
+                android:layout_marginTop="6dp"
+                android:layout_marginBottom="0dp"
+                android:text="Une seule notification par coupure, puis une au retour." />
         </eu.xendev.passerelle.Carte>
 
         <eu.xendev.passerelle.Carte

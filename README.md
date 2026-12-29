@@ -35,6 +35,8 @@ Aucun port n'est ouvert, et ni le site, ni n8n, ni Traefik ne sont modifiés.
 Ouvre https://xendev.eu/passerelle-horloge dans un navigateur et entre `CLE_ENVOI` (gardée sur cet appareil).
 On y voit le message en cours, l'historique avec l'heure d'envoi, si l'horloge a récupéré chaque message, s'il a été lu (bouton pressé) et quand, et si l'horloge est en ligne.
 
+- **Alerte** : après 15 minutes sans signe de l'horloge, un bandeau rouge s'affiche. Une seule alerte par coupure, fermée au retour. Une horloge jamais connectée ne déclenche rien.
+- **Message programmé** : texte, jour et heure ; il part sur l'horloge seulement, sans SMS, et peut être annulé avant. Si le serveur est arrêté à l'heure prévue, il part au retour s'il a moins d'une heure de retard, sinon il est noté « non affiché ».
 - L'historique garde les 500 derniers messages. CLEAR ou un nouveau message vide l'horloge, pas l'historique.
 - « Récupéré » veut dire que l'horloge a demandé et reçu la réponse, pas que l'écran l'a forcément dessinée.
 - L'horloge doit utiliser `CLE_LECTURE` : une lecture faite avec `CLE_ENVOI` ne compte pas comme une récupération.
@@ -51,6 +53,8 @@ ou ouvre le dossier `android` dans Android Studio et clique sur Run.
 Paramètres > Applications > Passerelle horloge > menu en haut à droite > « Autoriser les paramètres restreints ».
 
 L'APK peut aussi être compilé par GitHub (onglet Actions, « APK Android »). Il aura une autre signature : désinstalle l'ancien avant.
+
+**Notifications** (carte du même nom, éteintes au départ) : horloge qui ne répond plus, et message lu. L'appli interroge la passerelle toutes les 15 minutes, la fréquence la plus courte permise par Android : l'alerte arrive donc entre 15 et 30 minutes après la coupure.
 
 Dans l'application :
 1. Réglages : colle `CLE_ENVOI`, ajoute le contact (« Choisir dans mes contacts » ou « Saisir », prénom = nom de l'horloge), puis « Enregistrer et tester la connexion ».
@@ -93,6 +97,8 @@ Réponse 200 `{"ok":true,"connu":true}`, y compris si l'accusé est renvoyé : l
     POST https://xendev.eu/passerelle-horloge
     X-Cle: CLE_ENVOI
     {"a":"gilbert","de":"xen","texte":"..."}      texte = CLEAR (toute casse) : efface
+
+Programmer : `POST /programmes` avec en plus `"quand":<secondes Unix>`. Annuler : `DELETE /programmes?id=<id>`. État des horloges et dernière lecture : `GET /alertes`.
 
 Codes d'erreur : 400 demande mal formée, 401 clé refusée, 404 horloge inconnue, 413 trop long.
 

@@ -35,11 +35,36 @@ object Regles {
         else -> null
     }
 
+    /** Ce que dit la passerelle d'une horloge. [vue], [debut] et [fin] en secondes ; 0 = jamais ou pas encore. */
+    data class EtatHorloge(
+        val nom: String, val vue: Long, val panne: Long, val debut: Long, val fin: Long,
+        val luId: Long = 0, val luLe: Long = 0, val luTexte: String = "",
+    ) {
+        val muette get() = panne != 0L && fin == 0L
+    }
+
+    enum class Avis { RIEN, ALERTE, RETOUR }
+
+    /**
+     * Une seule notification par coupure, une seule au retour. [connu] est le dernier événement déjà traité pour cette
+     * horloge (« numéro de panne:ouverte » ou « numéro:finie »), ou null au tout premier contrôle.
+     */
+    fun aviser(connu: String?, h: EtatHorloge): Pair<Avis, String> {
+        val nouveau = if (h.panne == 0L) "0:finie" else "${h.panne}:${if (h.muette) "ouverte" else "finie"}"
+        val avis = when {
+            nouveau == connu -> Avis.RIEN
+            h.muette -> Avis.ALERTE
+            connu == null || h.panne == 0L -> Avis.RIEN // premier contrôle : une vieille coupure terminée n'intéresse personne
+            else -> Avis.RETOUR
+        }
+        return avis to nouveau
+    }
+
     enum class Humeur { BIEN, ATTENTE, PROBLEME }
 
     /** Couleur d'une ligne du journal, d'après son texte. */
     fun humeur(ligne: String): Humeur = when {
-        listOf("REFUSÉ", "NON envoyé", "raté", "Erreur", "Abandon", "bloqué", "impossible", "refusée").any { it in ligne } -> Humeur.PROBLEME
+        listOf("REFUSÉ", "NON envoyé", "raté", "Erreur", "Abandon", "bloqué", "impossible", "refusée", "ne répond plus").any { it in ligne } -> Humeur.PROBLEME
         "injoignable" in ligne || "arrêtée" in ligne -> Humeur.ATTENTE
         else -> Humeur.BIEN
     }

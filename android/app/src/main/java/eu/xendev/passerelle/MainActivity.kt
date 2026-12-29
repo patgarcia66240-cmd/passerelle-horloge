@@ -34,6 +34,10 @@ class MainActivity : Activity() {
     private val message by lazy { findViewById<EditText>(R.id.message) }
     @Suppress("UseSwitchCompatOrMaterialCode")
     private val surveiller by lazy { findViewById<Switch>(R.id.surveiller) }
+    @Suppress("UseSwitchCompatOrMaterialCode")
+    private val alerte by lazy { findViewById<Switch>(R.id.alerte) }
+    @Suppress("UseSwitchCompatOrMaterialCode")
+    private val avisLecture by lazy { findViewById<Switch>(R.id.avis_lecture) }
     private val batterie by lazy { findViewById<Button>(R.id.batterie) }
     private val listeContacts by lazy { findViewById<LinearLayout>(R.id.liste_contacts) }
     private val nom by lazy { findViewById<EditText>(R.id.nom) }
@@ -83,6 +87,12 @@ class MainActivity : Activity() {
             }
         }
         surveiller.setOnClickListener { if (surveiller.isChecked) activerSurveillance() else arreterSurveillance() }
+        alerte.setOnClickListener { choisirAvis(alerte) }
+        avisLecture.setOnClickListener { choisirAvis(avisLecture) }
+        findViewById<View>(R.id.programmer).setOnClickListener {
+            // Le dashboard gère la liste et l'annulation : inutile de tout refaire ici.
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(r.url)))
+        }
         batterie.setOnClickListener { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
         findViewById<View>(R.id.choisir_contact).setOnClickListener { choisirDansLeTelephone() }
         findViewById<View>(R.id.ajouter_contact).setOnClickListener { ajouterLigneContact(null).requestFocus() }
@@ -94,7 +104,9 @@ class MainActivity : Activity() {
         super.onStart()
         r.prefs.registerOnSharedPreferenceChangeListener(suivi)
         SurveillanceService.demarrer(this)
+        Alerte.programmer(this)
         rafraichir()
+        verifierHorloges()
     }
 
     override fun onStop() {
@@ -121,6 +133,8 @@ class MainActivity : Activity() {
         }
 
         surveiller.isChecked = active
+        alerte.isChecked = r.alerteActive
+        avisLecture.isChecked = r.avisLecture
         val epargnee = getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
         batterie.text = if (epargnee) "Batterie : tout est bien réglé" else "La batterie peut l'arrêter : régler"
         batterie.setTextColor(getColor(if (epargnee) R.color.vert else R.color.orange))
@@ -296,6 +310,59 @@ class MainActivity : Activity() {
         else requestPermissions(demandes.toTypedArray(), DEMANDE_SURVEILLANCE)
     }
 
+    /** Allume ou éteint une des deux notifications. Android demande l'autorisation la première fois. */
+    private fun choisirAvis(bouton: Switch) {
+        if (bouton.isChecked) {
+            if (r.cle.isEmpty()) {
+                bouton.isChecked = false
+                carteConnexion.ouvrir(true, anime = true)
+                return dire("Remplis d'abord la connexion")
+            }
+            if (Build.VERSION.SDK_INT >= 33 && !autorise(Manifest.permission.POST_NOTIFICATIONS)) {
+                bouton.isChecked = false
+                val demande = if (bouton === alerte) DEMANDE_ALERTE else DEMANDE_LECTURE
+                return requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), demande)
+            }
+        }
+        if (bouton === alerte) {
+            r.alerteActive = bouton.isChecked
+            if (bouton.isChecked) {
+                Alerte.notifier(this, "essai", "Alerte horloge activée", "C'est ici que tu seras prévenue si l'horloge ne répond plus.")
+            }
+        } else {
+            r.avisLecture = bouton.isChecked
+        }
+        Alerte.programmer(this)
+        verifierHorloges()
+    }
+
+    /** Montre dans la carte où en est chaque horloge. */
+    private fun verifierHorloges() {
+        if (r.cle.isEmpty()) return
+        Relais.lancer(this) { contexte ->
+            val reponse = Alerte.controler(contexte)
+            val texte = reponse.fold(
+                { liste ->
+                    liste.joinToString("\n") { h ->
+                        when {
+                            h.vue == 0L -> "Horloge ${h.nom} : jamais connectée. L'alerte commencera à son premier signe."
+                            h.muette -> "Horloge ${h.nom} : ne répond plus, dernier signe ${Alerte.quand(h.debut)}."
+                            else -> "Horloge ${h.nom} : tout va bien, dernier signe ${Alerte.quand(h.vue)}."
+                        }
+                    }
+                },
+                { "État de l'horloge indisponible (${it.message})." },
+            )
+            val muette = reponse.getOrNull().orEmpty().any { it.muette }
+            runOnUiThread {
+                findViewById<TextView>(R.id.etat_horloges).apply {
+                    text = texte
+                    setTextColor(getColor(if (muette) R.color.rouge else R.color.texte_doux))
+                }
+            }
+        }
+    }
+
     private fun lancerSurveillance() {
         r.surveilleDepuis = System.currentTimeMillis()
         SurveillanceService.demarrer(this)
@@ -312,6 +379,14 @@ class MainActivity : Activity() {
         when (requestCode) {
             DEMANDE_ENVOI ->
                 if (autorise(Manifest.permission.SEND_SMS)) envoyer() else expliquerRefus()
+            DEMANDE_ALERTE, DEMANDE_LECTURE ->
+                if (autorise(Manifest.permission.POST_NOTIFICATIONS)) {
+                    val bouton = if (requestCode == DEMANDE_ALERTE) alerte else avisLecture
+                    bouton.isChecked = true
+                    choisirAvis(bouton)
+                } else {
+                    dire("Autorise les notifications de Passerelle horloge dans les paramètres Android")
+                }
             DEMANDE_SURVEILLANCE ->
                 if (autorise(Manifest.permission.READ_SMS)) {
                     lancerSurveillance()
@@ -377,5 +452,7 @@ class MainActivity : Activity() {
         const val DEMANDE_ENVOI = 1
         const val DEMANDE_SURVEILLANCE = 2
         const val CHOIX_CONTACT = 3
+        const val DEMANDE_ALERTE = 4
+        const val DEMANDE_LECTURE = 5
     }
 }
